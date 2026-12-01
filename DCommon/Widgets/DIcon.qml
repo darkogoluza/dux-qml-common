@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Effects
+import Quickshell.Widgets
 import qs.DCommon.Common
 
 Item {
@@ -17,6 +19,10 @@ Item {
     property int _shownWeight: weight
     property bool _ready: false
     property Loader _incoming: null
+    readonly property string _overrideSource: IconOverrides.source(name, false)
+    readonly property string _overrideFilledSource: IconOverrides.source(name, true)
+
+    onNameChanged: IconOverrides.markUsed(name)
 
     implicitWidth: Math.round(size)
     implicitHeight: Math.round(size)
@@ -30,7 +36,7 @@ Item {
     onWeightChanged: retarget()
 
     function retarget() {
-        if (!_ready || !visible) {
+        if (!_ready || !visible || _overrideSource !== "") {
             settle();
             return;
         }
@@ -54,6 +60,7 @@ Item {
     }
 
     Component.onCompleted: {
+        IconOverrides.markUsed(name);
         _shownFill = fill;
         _shownWeight = weight;
         _ready = true;
@@ -63,6 +70,7 @@ Item {
         id: icon
 
         anchors.fill: parent
+        visible: root._overrideSource === ""
 
         font.pixelSize: Math.round(Style.fontSizeMedium)
         font.weight: root._shownWeight
@@ -74,6 +82,40 @@ Item {
             "GRAD": root.grade,
             "opsz": 24,
             "wght": root._shownWeight
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: root._overrideSource !== ""
+
+        sourceComponent: Item {
+            Repeater {
+                model: [root._overrideSource, root._overrideFilledSource]
+
+                IconImage {
+                    required property string modelData
+                    required property int index
+
+                    anchors.fill: parent
+                    source: modelData
+                    implicitSize: root.size
+                    opacity: root._overrideSource === root._overrideFilledSource ? 1 - index : (index ? root.fill : 1 - root.fill)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1
+                        colorizationColor: icon.color
+                    }
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Style.expressiveDurations.expressiveFastEffects
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Style.expressiveCurves.expressiveFastEffects
+                        }
+                    }
+                }
+            }
         }
     }
 
