@@ -93,18 +93,35 @@ Item {
             Repeater {
                 model: [root._overrideSource, root._overrideFilledSource]
 
-                IconImage {
+                Item {
+                    id: overrideLayer
+
                     required property string modelData
                     required property int index
 
                     anchors.fill: parent
-                    source: modelData
-                    implicitSize: root.size
                     opacity: root._overrideSource === root._overrideFilledSource ? 1 - index : (index ? root.fill : 1 - root.fill)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: icon.color
+
+                    IconImage {
+                        id: overrideImage
+
+                        anchors.fill: parent
+                        source: overrideLayer.modelData
+                        implicitSize: root.size
+                        visible: false
+                        layer.enabled: true
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: icon.color
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: overrideImage
+                            maskThresholdMin: 0.5
+                            maskSpreadAtMin: 1
+                        }
                     }
 
                     Behavior on opacity {
