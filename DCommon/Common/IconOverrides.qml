@@ -9,7 +9,9 @@ import Quickshell
 Singleton {
     id: root
 
-    readonly property url folder: `${StandardPaths.writableLocation(StandardPaths.ConfigLocation)}/dms/icons`
+    readonly property url parentFolder: `${StandardPaths.writableLocation(StandardPaths.ConfigLocation)}/dms`
+    readonly property url folder: `${parentFolder}/icons`
+    readonly property bool folderExists: parentModel.count >= 0 && parentModel.indexOf(folder) >= 0
     property var files: ({})
     property var _used: ({})
 
@@ -30,15 +32,29 @@ Singleton {
 
     function rebuild() {
         const next = {};
-        for (let i = 0; i < model.count; i++)
-            next[model.get(i, "fileBaseName")] = model.get(i, "fileUrl").toString();
+        for (let i = 0; folderExists && i < dirModel.count; i++) {
+            const name = dirModel.get(i, "fileName") || "";
+            const path = dirModel.get(i, "filePath") || "";
+            if (name && path)
+                next[name.replace(/\.svg$/i, "")] = "file://" + path;
+        }
         files = next;
+        console.info("IconOverrides: scan", folder, "exists", folderExists, "status", dirModel.status, "count", dirModel.count, "overrides", Object.keys(next).length);
+    }
+
+    onFolderExistsChanged: rebuild()
+
+    FolderListModel {
+        id: parentModel
+
+        folder: root.parentFolder
+        showFiles: false
     }
 
     FolderListModel {
-        id: model
+        id: dirModel
 
-        folder: root.folder
+        folder: root.folderExists ? root.folder : root.parentFolder
         nameFilters: ["*.svg"]
         showDirs: false
         onStatusChanged: if (status === FolderListModel.Ready)
